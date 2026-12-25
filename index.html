@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>Mängupäev · klubi kalender</title
-  ><link rel="stylesheet" href="style.css?v=20261225-mobile" />
+  ><link rel="stylesheet" href="style.css?v=20261225-filter" />
   <body>
     <aside>
       <a class="brand" href="#">mängupäev<span>●</span></a>
@@ -16,7 +16,9 @@
           alt=""
         /><strong data-team>Bigbank/Kalev<small>Klubi kalender</small></strong>
       </div>
-      <button id="menu" aria-expanded="false" aria-controls="navigation">Menüü <span aria-hidden="true">☰</span></button>
+      <button id="menu" aria-expanded="false" aria-controls="navigation">
+        Menüü <span aria-hidden="true">☰</span>
+      </button>
       <nav id="navigation">
         <button class="active" id="fan">▦ &nbsp; Mängukalender</button
         ><button id="admin">⚙ &nbsp; Klubi haldus</button
@@ -73,11 +75,14 @@
           ><b id="monthLabel"></b
           ><button class="arrow" id="next" aria-label="Järgmine kuu">→</button>
         </div>
-        <select id="filter" aria-label="Mängude filter">
-          <option value="all">Kõik mängud</option>
-          <option value="home">Kodumängud</option>
-          <option value="away">Võõrsilmängud</option>
-        </select>
+        <div class="game-filters">
+          <select id="filter" aria-label="Mängude filter">
+            <option value="all">Kõik mängud</option>
+            <option value="home">Kodumängud</option>
+            <option value="away">Võõrsilmängud</option>
+          </select>
+          <select id="seriesFilter" aria-label="Võistlussari"></select>
+        </div>
       </section>
       <div id="events"></div>
       <div class="export-row">
@@ -223,6 +228,6 @@
       <div id="detailContent"></div>
       <button id="detailCalendar" class="outline">＋ Lisa kalendrisse</button>
     </dialog>
-    <script src="app.js?v=20261225-mobile"></script>
+    <script src="app.js?v=20261225-filter"></script>
   </body>
 </html>

@@ -14,6 +14,7 @@ const key = "club-fan-calendar-events-v3-" + clubId,
 const initial = [
   {
     id: "1",
+    seriesId: "estlat",
     opponent: "Tartu Ülikool",
     date: "2026-11-14",
     time: "18:00",
@@ -23,6 +24,7 @@ const initial = [
   },
   {
     id: "2",
+    seriesId: "estlat",
     opponent: "Pärnu Sadam",
     date: "2026-11-20",
     time: "19:00",
@@ -32,6 +34,7 @@ const initial = [
   },
   {
     id: "3",
+    seriesId: "cup",
     opponent: "Viimsi",
     date: "2026-11-28",
     time: "17:00",
@@ -41,6 +44,7 @@ const initial = [
   },
   {
     id: "4",
+    seriesId: "estlat",
     opponent: "Rapla KK",
     date: "2026-12-05",
     time: "18:00",
@@ -231,13 +235,32 @@ const nowKey = () =>
   })
     .format(new Date())
     .replace(" ", "T");
+function updateSeriesFilter() {
+  const filter = $("#seriesFilter");
+  const previous = filter.value;
+  const used = new Set(events.map((e) => e.seriesId));
+  const options = series.filter((s) => !s.hidden || used.has(s.id));
+  filter.innerHTML =
+    '<option value="">Kõik võistlussarjad</option>' +
+    options
+      .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
+      .join("");
+  filter.value = options.some((s) => s.id === previous) ? previous : "";
+}
+function matchesFilters(e) {
+  const kind = $("#filter").value;
+  const league = $("#seriesFilter").value;
+  return (
+    (kind === "all" || e.kind === kind) && (!league || e.seriesId === league)
+  );
+}
 const selected = () =>
   events
     .filter(
       (e) =>
         (!grid ||
           e.date.startsWith(`${y}-${String(m + 1).padStart(2, "0")}`)) &&
-        ($("#filter").value === "all" || e.kind === $("#filter").value) &&
+        matchesFilters(e) &&
         (period === "all" ||
           (period === "upcoming"
             ? e.date + "T" + e.time >= nowKey()
@@ -249,8 +272,9 @@ const selected = () =>
         (a.date + a.time).localeCompare(b.date + b.time),
     );
 function render() {
+  updateSeriesFilter();
   const next = events
-    .filter((e) => e.date + "T" + e.time >= nowKey())
+    .filter((e) => matchesFilters(e) && e.date + "T" + e.time >= nowKey())
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   $("#nextGame").hidden = !next;
   if (next) {
@@ -381,7 +405,7 @@ $("#next").onclick = () => {
   }
   render();
 };
-$("#filter").onchange = render;
+$("#filter").onchange = $("#seriesFilter").onchange = render;
 document
   .querySelectorAll(".close")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));

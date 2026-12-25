@@ -52,6 +52,15 @@ for (const search of ["?club=kalev", "?club=bigbank-kalev"]) {
   assert.equal(fan.nodes["#admin"].hidden, true);
   assert.equal(fan.nodes["#manageSeries"].hidden, true);
 }
+run("period='all'");
+nodes["#seriesFilter"].value = "estlat";
+nodes["#filter"].value = "away";
+nodes["#seriesFilter"].onchange();
+assert.equal(run("selected().map(e => e.id).join()"), "2");
+nodes["#seriesFilter"].value = "cup";
+assert.equal(run("selected().length"), 0);
+nodes["#filter"].value = "all";
+assert.equal(run("selected()[0].id"), "3");
 function submit(name) {
   nodes["#seriesName"].value = name;
   nodes["#seriesForm"].onsubmit({ preventDefault() {} });
@@ -63,6 +72,8 @@ assert.equal(run("loadSeries().length"), 5);
 run("events[0].seriesId=series.at(-1).id;setSeriesEditor(series.at(-1))");
 submit("Uus sari");
 assert.equal(run("seriesName(events[0])"), "Uus sari");
+assert.match(nodes["#seriesFilter"].innerHTML, /Uus sari/);
+assert.equal(nodes["#seriesFilter"].value, "cup");
 nodes["#seriesList"].onclick({
   target: { dataset: { toggle: run("series.at(-1).id") } },
 });
