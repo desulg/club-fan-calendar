@@ -1,0 +1,9 @@
+.env*
+.git
+node_modules
+.next
+.restaurant-data
+tests
+.impeccable
+DESIGN.md
+README.md

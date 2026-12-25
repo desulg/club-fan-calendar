@@ -1,9 +1,77 @@
-const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-function load(sessionId,search=''){
- const session=new Map(sessionId?[['calendar-demo-session',sessionId]]:[]),storage=new Map(),nodes={},redirects=[];
- const ctx={URL,URLSearchParams,location:{href:"https://example.com/index.html",search,replace:url=>redirects.push(url),assign:url=>redirects.push(url)},sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},document:{querySelector:s=>nodes[s]??={value:s==='#filter'?'all':'',classList:{toggle(){}},elements:{ticket:{}},showModal(){this.open=true}},querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}}}};vm.createContext(ctx);for(const f of ['auth.js','app.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);return {ctx,storage,nodes,redirects};
-}
-assert.equal(vm.runInContext('clubId',load(null,'?club=bigbank-kalev').ctx),'kalev');const a=load('kalev'),b=load('taltech'),fan=load('kalev','?club=taltech'),guest=load();
-assert.equal(vm.runInContext('team.name',a.ctx),'Bigbank Kalev');assert.equal(vm.runInContext('team.name',b.ctx),'TalTech/ALEXELA');assert.notEqual(vm.runInContext('key',a.ctx),vm.runInContext('key',b.ctx));assert.notEqual(vm.runInContext('teamKey',a.ctx),vm.runInContext('teamKey',b.ctx));vm.runInContext('persist()',a.ctx);assert.equal(a.storage.size,1);assert.equal(b.storage.size,0);assert.equal(vm.runInContext('canManage',fan.ctx),false);assert.equal(fan.nodes['#admin'].hidden,true);assert.deepEqual(guest.redirects,['login.html']);vm.runInContext('DemoAuth.logout()',a.ctx);assert.equal(vm.runInContext('DemoAuth.session()',a.ctx),null);assert.equal(a.redirects[0],'login.html');console.log('PASS: two club accounts, separate storage, guest redirect, public fan view, logout');
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
 
-vm.runInContext("events[0].info='<script>bad</script>';showDetail(events[0].id)",b.ctx);assert.equal(b.nodes['#detail'].open,true);assert(b.nodes['#detailContent'].innerHTML.includes('&lt;script&gt;'));assert(b.nodes['#detailContent'].innerHTML.includes('google.com/maps/search'));console.log('PASS: game details, escaped notes and map link');
+function load(search = "") {
+  const storage = new Map([
+    [
+      "club-fan-calendar-team-v3-kalev",
+      JSON.stringify({ name: "Bigbank Kalev" }),
+    ],
+  ]);
+  const nodes = {};
+  const ctx = vm.createContext({
+    URL,
+    URLSearchParams,
+    crypto: require("node:crypto").webcrypto,
+    location: { href: "https://example.com/index.html", search },
+    localStorage: {
+      getItem: (key) => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+    },
+    document: {
+      querySelector: (s) =>
+        (nodes[s] ??= {
+          value: s === "#filter" ? "all" : "",
+          classList: { toggle() {} },
+          elements: { ticket: {}, id: {}, date: {} },
+          setCustomValidity(message) {
+            this.message = message;
+          },
+          reportValidity() {},
+          reset() {},
+          showModal() {
+            this.open = true;
+          },
+        }),
+      querySelectorAll: () => [],
+      documentElement: { style: { setProperty() {} } },
+    },
+  });
+  const run = (code) => vm.runInContext(code, ctx);
+  run(fs.readFileSync("app.js", "utf8"));
+  return { nodes, run };
+}
+
+const { nodes, run } = load();
+assert.equal(run("team.name"), "Bigbank/Kalev");
+assert.equal(nodes["#admin"].hidden, false);
+assert.equal(nodes["#manageSeries"].hidden, false);
+for (const search of ["?club=kalev", "?club=bigbank-kalev"]) {
+  const fan = load(search);
+  assert.equal(fan.nodes["#admin"].hidden, true);
+  assert.equal(fan.nodes["#manageSeries"].hidden, true);
+}
+function submit(name) {
+  nodes["#seriesName"].value = name;
+  nodes["#seriesForm"].onsubmit({ preventDefault() {} });
+}
+submit("Testliiga");
+submit(" testliiga ");
+assert(nodes["#seriesName"].message);
+assert.equal(run("loadSeries().length"), 5);
+run("events[0].seriesId=series.at(-1).id;setSeriesEditor(series.at(-1))");
+submit("Uus sari");
+assert.equal(run("seriesName(events[0])"), "Uus sari");
+nodes["#seriesList"].onclick({
+  target: { dataset: { toggle: run("series.at(-1).id") } },
+});
+assert(run("loadSeries().at(-1).hidden"));
+run("edit('1')");
+assert.match(nodes["#series"].innerHTML, /Uus sari/);
+run("edit()");
+assert.equal(nodes["#form"].elements.id.value, "");
+assert.doesNotMatch(nodes["#series"].innerHTML, /Uus sari/);
+console.log(
+  "PASS: single club, fan view, saved series, duplicate prevention, rename, hide and new game",
+);
